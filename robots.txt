@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /acro/admin.html
+
+Sitemap: https://acrosoho.github.io/acro/sitemap.xml

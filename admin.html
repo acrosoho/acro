@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainer-Bereich – Partnerakrobatik Sonthofen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+body{background:#F4F1EA}
+.layout{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 220px;background:var(--teal-dark);color:#fff;padding:24px 16px 96px;display:flex;flex-direction:column;gap:20px}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side button{border:none;background:none;color:#D9E8EC;text-align:left;padding:10px 12px;border-radius:10px;font-size:15px}
+.side button[aria-current="page"]{background:var(--cream);color:var(--ink);font-weight:600}
+.main{flex:999 1 600px;min-width:0;padding:28px 28px 120px;display:flex;flex-direction:column;gap:20px}
+.panel{background:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.p{border:1px solid #CFC8BA;background:#fff;color:var(--ink);font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;min-height:40px}
+.p[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.rowi{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #EFEAE0}
+.rowi:first-child{border-top:none}
+.pick{display:flex;gap:12px;align-items:center;padding:10px 8px;border-top:1px solid #EFEAE0;border-radius:10px;cursor:pointer}
+.pick:first-child{border-top:none}
+.pick input{width:24px;height:24px;flex:none;accent-color:var(--teal)}
+.pick.on{background:#EEF5F7}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.t-ok{background:var(--ok-bg);color:var(--ok)}.t-warm{background:var(--orange-light);color:var(--orange-dark)}.t-teal{background:var(--teal-light);color:var(--teal-dark)}.t-gray{background:#EFEAE0;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px solid #CFC8BA;border-radius:12px;background:#fff;color:var(--ink)}
+.msg{border-radius:12px;padding:10px 14px}.msg.err{background:var(--bad-bg);color:var(--bad)}.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:center;gap:12px;align-items:center;z-index:5;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.small{font-size:14px;color:var(--muted)}
+.linkbtn{border:none;background:none;padding:0;color:var(--teal);font-weight:600;text-decoration:underline}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:40px">Lädt …</p></div>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="db.js"></script>
+<script>
+(function(){
+  var API=window.API, C=window.ACRO, root=document.getElementById("root");
+  var S={tab:"abstempeln", pin:sessionStorage.getItem("acro-pin")||"", data:null, sel:null, pick:null, q:"", msg:null, edit:null, sure:null};
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function ymd(d){var z=function(n){return (n<10?"0":"")+n;};return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());}
+  function fmt(iso,o){return iso?new Date(String(iso).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",o||{weekday:"short",day:"numeric",month:"numeric"}):"—";}
+  function today(){return ymd(new Date());}
+  function byId(id){return S.data.persons.filter(function(p){return p.id===id;})[0];}
+  function cardTxt(p){return p.total?(p.left+(p.left===1?" Feld":" Felder")+" frei"):"keine Karte";}
+
+  // Trainings: 2 vergangene + 3 kommende
+  function trainings(){
+    var out=[], now=new Date();
+    for(var off=-10; off<=21; off++){ var d=new Date(now); d.setDate(d.getDate()+off);
+      C.schedule.forEach(function(s){ if(d.getDay()===s.day) out.push({key:ymd(d)+"|training", day:ymd(d), s:s}); }); }
+    var t=today(); return out.filter(function(x){return x.day<t;}).slice(-2).concat(out.filter(function(x){return x.day>=t;}).slice(0,4));
+  }
+
+  async function load(){
+    try{ S.data=await API.call("adminOverview",{pin:S.pin}); sessionStorage.setItem("acro-pin",S.pin); render(); }
+    catch(e){ S.data=null; if(/PIN/.test(e.message)){ sessionStorage.removeItem("acro-pin"); pinView(e.message);} else { root.innerHTML='<p class="msg err" style="margin:40px">'+esc(e.message)+'</p>'; } }
+  }
+  async function act(action,data,ok){
+    S.msg=null; var r; try{ r=await API.call(action,Object.assign({pin:S.pin},data)); S.msg={kind:"ok",text:typeof ok==="function"?ok(r):ok}; }
+    catch(e){ S.msg={kind:"err",text:e.message}; }
+    await load(); return r;
+  }
+
+  function pinView(err){
+    root.innerHTML='<main style="max-width:420px;margin:0 auto;padding:64px 24px;display:flex;flex-direction:column;gap:18px;text-align:center"><img src="logo.png" alt="" width="120" style="margin:0 auto;height:auto"><h1 style="font-size:28px;font-weight:600">Trainer-Bereich</h1>'+
+      (API.demo?'<p class="msg" style="background:var(--orange-light);color:var(--orange-dark)">Demo-PIN: <b>1234</b></p>':'')+(err?'<p class="msg err">'+esc(err)+'</p>':'')+
+      '<form id="pf" style="display:flex;flex-direction:column;gap:12px"><label style="text-align:left;font-weight:500">PIN<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required style="width:100%;margin-top:6px;font-size:18px"></label><button class="btn btn-primary">Öffnen</button></form><a href="app.html">← Zur App</a></main>';
+    var f=document.getElementById("pf"); f.onsubmit=function(e){e.preventDefault(); S.pin=f.pin.value; root.innerHTML='<p style="padding:40px">Prüfe …</p>'; load();};
+  }
+
+  // ---------- Abstempeln ----------
+  function abstempeln(){
+    var list=trainings();
+    if(!S.sel || !list.some(function(x){return x.key===S.sel;})) { S.sel=(list.filter(function(x){return x.day>=today();})[0]||list[0]).key; S.pick=null; }
+    var cur=list.filter(function(x){return x.key===S.sel;})[0], day=cur.day;
+    var booked=(S.data.bookings[S.sel]||[]).concat(S.data.bookings[day+"|sophie"]||[]);
+    var bookedIds={}; booked.forEach(function(b){bookedIds[b.personId]=1;});
+    var stamped=S.data.stamped[day]||[];
+    if(!S.pick){ S.pick={}; Object.keys(bookedIds).forEach(function(id){ if(stamped.indexOf(id)<0) S.pick[id]=1; }); }
+    var q=S.q.toLowerCase();
+    var persons=S.data.persons.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>=0;})
+      .sort(function(a,b){ var ra=(stamped.indexOf(a.id)>=0?2:bookedIds[a.id]?0:1), rb=(stamped.indexOf(b.id)>=0?2:bookedIds[b.id]?0:1); return ra-rb || a.name.localeCompare(b.name,"de"); });
+    var nPick=Object.keys(S.pick).length;
+    return '<div class="pills" role="group" aria-label="Training wählen">'+list.map(function(x){return '<button class="p" data-sel="'+x.key+'" aria-pressed="'+(x.key===S.sel)+'">'+fmt(x.day)+' · '+esc(x.s.time)+'</button>';}).join("")+'</div>'+
+      '<section class="panel"><div><h2 style="font-size:20px;font-weight:600">'+fmt(day,{weekday:"long",day:"numeric",month:"long"})+' · '+esc(cur.s.place)+'</h2>'+
+      '<p class="small">'+Object.keys(bookedIds).length+' angemeldet · '+stamped.length+' abgestempelt · Hake an, wer da ist, und stemple unten ab.</p></div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><label style="flex:1 1 220px"><span class="sr">Suchen</span><input id="q" placeholder="Name suchen …" value="'+esc(S.q)+'" style="width:100%"></label>'+
+      '<form id="quick" style="display:flex;gap:8px;flex:1 1 260px"><label style="flex:1"><span class="sr">Neue Person</span><input name="name" placeholder="Neue Person: Vor- und Nachname" style="width:100%"></label><button class="btn btn-outline btn-sm">+ Anlegen</button></form></div>'+
+      '<div>'+(persons.length?persons.map(function(p){
+        var isSt=stamped.indexOf(p.id)>=0;
+        var tags=(bookedIds[p.id]?'<span class="tag t-teal">angemeldet</span>':'')+(p.total&&p.left<=1&&!isSt?'<span class="tag t-warm">Karte fast leer</span>':'');
+        if(isSt) return '<div class="pick" style="cursor:default"><span style="width:24px;text-align:center;color:var(--ok);font-weight:700">✓</span><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b> <span class="tag t-ok">abgestempelt</span><br><span class="small">'+cardTxt(p)+'</span></div><button class="btn btn-sm" data-undo="'+esc(p.id)+'" style="color:var(--muted)">rückgängig</button></div>';
+        return '<label class="pick'+(S.pick[p.id]?' on':'')+'"><input type="checkbox" data-pick="'+esc(p.id)+'"'+(S.pick[p.id]?' checked':'')+'><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b> '+tags+'<br><span class="small">'+cardTxt(p)+'</span></div></label>';
+      }).join(""):'<p class="small">Niemand gefunden.</p>')+'</div></section>'+
+      '<div class="bar"><span class="small"><b style="color:var(--ink)">'+nPick+'</b> ausgewählt</span>'+(nPick?'<button class="linkbtn" id="clear">Auswahl leeren</button>':'')+'<button class="btn btn-primary" id="stamp"'+(nPick?'':' disabled style="opacity:.5"')+'>'+(nPick?nPick+' abstempeln':'Abstempeln')+'</button></div>';
+  }
+
+  // ---------- Anmeldungen ----------
+  function anmeldungen(){
+    var items=trainings().filter(function(x){return x.day>=today();}).map(function(x){return {key:x.key, day:x.day, label:esc(x.s.dayName)+' '+esc(x.s.time)+' · '+esc(x.s.place)};});
+    S.data.course.forEach(function(k){ items.push({key:k.datum+"|sophie", day:k.datum, label:'Kurs mit Sophie · '+k.count+' / '+k.plaetze+' Plätze'}); });
+    items.sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:(a.key<b.key?1:-1);});
+    var opts='<option value="">Person hinzufügen …</option>'+S.data.persons.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join("");
+    return items.map(function(it){
+      var list=S.data.bookings[it.key]||[];
+      return '<section class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:18px;font-weight:600">'+fmt(it.day,{weekday:"long",day:"numeric",month:"long"})+'</h2><span class="small">'+it.label+'</span></div>'+
+        '<p style="font-weight:600">'+list.length+(list.length===1?' Anmeldung':' Anmeldungen')+'</p>'+
+        '<div>'+(list.length?list.map(function(b){return '<div class="rowi"><span>'+esc(b.name)+'</span><button class="btn btn-sm" data-unbook="'+esc(b.personId)+'" data-key="'+it.key+'" style="color:var(--bad)">Austragen</button></div>';}).join(""):'<p class="small">Noch niemand.</p>')+'</div>'+
+        '<label><span class="sr">Person eintragen</span><select data-book="'+it.key+'" style="max-width:320px">'+opts+'</select></label></section>';
+    }).join("");
+  }
+
+  // ---------- Personen ----------
+  function personen(){
+    var q=S.q.toLowerCase(), list=S.data.persons.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>=0;});
+    var p=S.edit?byId(S.edit):null;
+    var left='<section class="panel" style="flex:1 1 340px"><label><span class="sr">Suchen</span><input id="q" placeholder="Name suchen …" value="'+esc(S.q)+'" style="width:100%"></label>'+
+      '<p class="small">'+S.data.persons.length+' Personen · '+S.data.persons.filter(function(x){return x.total&&x.left<=1;}).length+' Karten fast leer</p><div>'+
+      list.map(function(x){return '<div class="rowi" style="'+(p&&p.id===x.id?'background:#EEF5F7;border-radius:10px;padding-left:8px;padding-right:8px':'')+'"><button class="linkbtn" data-edit="'+esc(x.id)+'" style="text-decoration:none;color:var(--ink);text-align:left">'+esc(x.name)+'</button><span style="display:flex;gap:6px;align-items:center"><span class="small" style="'+(x.total&&x.left<=1?'color:var(--bad)':'')+'">'+cardTxt(x)+'</span>'+(x.hasPhone?'<span class="tag t-teal">App</span>':'<span class="tag t-gray">ohne App</span>')+'</span></div>';}).join("")+'</div>'+
+      '<form id="np" style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid #EFEAE0;padding-top:14px"><input name="name" required placeholder="Neue Person: Vor- und Nachname" style="flex:1 1 200px"><button class="btn btn-primary btn-sm">Anlegen</button></form></section>';
+    var right='';
+    if(p){
+      var others=S.data.persons.filter(function(x){return x.id!==p.id;});
+      right='<section class="panel" style="flex:1 1 360px;align-self:flex-start"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2 style="font-size:22px;font-weight:600">'+esc(p.name)+'</h2><button class="linkbtn" id="close">Schließen</button></div>'+
+        '<p class="small">'+(p.hasPhone?'Nutzt die App':'Ohne App angelegt')+(p.erstellt?' · seit '+fmt(p.erstellt,{day:"numeric",month:"long",year:"numeric"}):'')+'</p>'+
+        '<form id="rn" style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 200px"><span class="sr">Name</span><input name="name" value="'+esc(p.name)+'" required style="width:100%"></label><button class="btn btn-outline btn-sm">Name speichern</button></form>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:10px"><p style="font-weight:600">10er-Karte: '+(p.total?p.left+' von '+p.total+' Feldern frei':'keine Karte')+'</p>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-card="10">+ 10er-Karte</button><button class="btn btn-outline btn-sm" data-card="1">+1 Feld</button><button class="btn btn-outline btn-sm" data-card="-1">−1 Feld</button></div>'+
+        '<p class="small">Korrekturen erscheinen im Sheet im Blatt „Karten“ als eigene Zeile.</p></div>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Abgestempelte Trainings ('+p.checkins.length+')</p>'+(p.checkins.length?p.checkins.slice(0,12).map(function(d){return '<div class="rowi" style="padding:8px 0"><span>'+fmt(d,{weekday:"short",day:"numeric",month:"long",year:"numeric"})+'</span><button class="btn btn-sm" data-undop="'+d+'" style="color:var(--muted)">entfernen</button></div>';}).join(""):'<p class="small">Noch keine.</p>')+'</div>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Kommende Anmeldungen</p>'+(p.bookings.length?p.bookings.map(function(k){return '<p>'+fmt(k)+' · '+(k.indexOf("sophie")>0?'Kurs mit Sophie':'Training')+'</p>';}).join(""):'<p class="small">Keine.</p>')+'</div>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:8px"><p style="font-weight:600">Doppelten Eintrag zusammenführen</p><p class="small">Hat sich die Person z. B. mit neuem Handy neu eingetragen? Wähle den anderen Eintrag – seine Karte, Stempel und Anmeldungen wandern zu '+esc(p.name)+', der andere Eintrag wird gelöscht.</p>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="mergeFrom" style="flex:1 1 200px"><option value="">Anderen Eintrag wählen …</option>'+others.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+cardTxt(x)+')</option>';}).join("")+'</select><button class="btn btn-outline btn-sm" id="merge">Zusammenführen</button></div></div>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><button class="btn btn-sm" id="del" style="color:var(--bad);border-color:var(--bad)">'+(S.sure==="del"?'Wirklich löschen? Nochmal klicken':'Person löschen')+'</button><p class="small" style="margin-top:6px">Löscht auch Karte, Stempel und Anmeldungen dieser Person.</p></div></section>';
+    }
+    return '<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">'+left+right+'</div>';
+  }
+
+  function kurse(){
+    return '<section class="panel"><h2 style="font-size:20px;font-weight:600">Kurs mit Sophie – Termine</h2><form id="cd" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end"><label>Datum<br><input type="date" name="datum" required></label><label>Plätze<br><input type="number" name="plaetze" value="'+(C.sophie.capacity||12)+'" min="1" style="width:100px"></label><button class="btn btn-primary btn-sm">Hinzufügen</button></form><div>'+
+      (S.data.course.length?S.data.course.map(function(k){return '<div class="rowi"><span><b>'+fmt(k.datum,{weekday:"short",day:"numeric",month:"long"})+'</b> · '+k.count+' / '+k.plaetze+' angemeldet</span><button class="btn btn-sm" data-delcourse="'+k.datum+'" style="color:var(--bad)">Entfernen</button></div>';}).join(""):'<p class="small">Keine kommenden Termine.</p>')+'</div></section>';
+  }
+  function hinweise(){
+    return '<section class="panel" style="max-width:680px"><h2 style="font-size:20px;font-weight:600">Hinweis veröffentlichen</h2><form id="nt" style="display:flex;flex-direction:column;gap:10px"><select name="art"><option value="ausfall">Training fällt aus</option><option value="ferien">Ferien &amp; Feiertage</option><option value="info">Allgemeine Info</option><option value="kurs">Neuer Kurs / Workshop</option></select><input name="titel" required maxlength="80" placeholder="Titel, z. B. Training fällt aus"><textarea name="text" required rows="3" maxlength="600" placeholder="z. B. Am Dienstag ist die Halle geschlossen."></textarea><button class="btn btn-primary" style="align-self:flex-start">Veröffentlichen</button></form></section>'+
+      '<section class="panel" style="max-width:680px"><h2 style="font-size:18px;font-weight:600">Aktuelle Hinweise</h2><div>'+(S.data.notices.length?S.data.notices.map(function(n){return '<div class="rowi"><span><b>'+esc(n.titel)+'</b><br><span class="small">'+esc(n.text)+'</span></span><button class="btn btn-sm" data-delnote="'+esc(n.datum)+'" style="color:var(--bad)">Löschen</button></div>';}).join(""):'<p class="small">Keine.</p>')+'</div></section>';
+  }
+
+  var V={abstempeln:["Abstempeln",abstempeln],anmeldungen:["Anmeldungen",anmeldungen],personen:["Personen",personen],kurse:["Kurstermine",kurse],hinweise:["Hinweise",hinweise]};
+  function render(){
+    root.innerHTML='<div class="layout"><aside class="side"><div style="display:flex;gap:10px;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;flex:none"><img src="logo.png" alt="" width="40" style="height:auto"></span><div><b>Partnerakrobatik</b><br><span style="font-size:13px;color:#B9D3DB">Trainer-Bereich</span></div></div>'+
+      '<nav aria-label="Verwaltung">'+Object.keys(V).map(function(k){return '<button data-tab="'+k+'"'+(S.tab===k?' aria-current="page"':'')+'>'+V[k][0]+'</button>';}).join("")+'</nav>'+
+      (C.sheetUrl?'<a href="'+esc(C.sheetUrl)+'" target="_blank" rel="noopener" style="color:#fff">Google Sheet öffnen ↗</a>':'')+
+      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><a href="app.html" style="color:#D9E8EC">← Zur App</a><button id="lock">Sperren</button>'+(API.demo?'<p style="font-size:12px;color:var(--peach)">Demo-Modus</p>':'')+'</div></aside>'+
+      '<main class="main"><h1 style="font-size:30px;font-weight:600">'+V[S.tab][0]+'</h1>'+(S.msg?'<p class="msg '+S.msg.kind+'" role="status">'+esc(S.msg.text)+'</p>':'')+V[S.tab][1]()+'</main></div>';
+    bind();
+  }
+  function keepFocus(){var n=document.getElementById("q"); if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}}
+  function bind(){
+    function on(sel,fn){root.querySelectorAll(sel).forEach(function(el){fn(el);});}
+    on("[data-tab]",function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.sure=null;S.msg=null;render();};});
+    on("[data-sel]",function(b){b.onclick=function(){S.sel=b.dataset.sel;S.pick=null;render();};});
+    var q=document.getElementById("q"); if(q) q.oninput=function(){S.q=q.value;render();keepFocus();};
+    on("[data-pick]",function(c){c.onchange=function(){ if(c.checked) S.pick[c.dataset.pick]=1; else delete S.pick[c.dataset.pick]; render(); };});
+    var cl=document.getElementById("clear"); if(cl) cl.onclick=function(){S.pick={};render();};
+    var st=document.getElementById("stamp"); if(st) st.onclick=async function(){
+      var ids=Object.keys(S.pick); if(!ids.length) return; st.disabled=true; st.textContent="Stempelt …";
+      var day=S.sel.slice(0,10); S.pick={};
+      await act("checkinMany",{personIds:ids,datum:day},function(r){ return (r.done.length?"Abgestempelt: "+r.done.join(", ")+". ":"")+(r.skipped.length?"Nicht abgestempelt: "+r.skipped.join(", ")+".":""); });
+    };
+    on("[data-undo]",function(b){b.onclick=function(){act("undoCheckin",{personId:b.dataset.undo,datum:S.sel.slice(0,10)},"Stempel entfernt.");};});
+    var qk=document.getElementById("quick"); if(qk) qk.onsubmit=async function(e){e.preventDefault(); var r=await act("addPerson",{name:qk.name.value},"Person angelegt und ausgewählt."); if(r&&r.id){S.pick[r.id]=1; render();}};
+    on("[data-unbook]",function(b){b.onclick=function(){act("adminUnbook",{personId:b.dataset.unbook,key:b.dataset.key},"Ausgetragen.");};});
+    on("[data-book]",function(s){s.onchange=function(){ if(s.value) act("adminBook",{personId:s.value,key:s.dataset.book},"Eingetragen."); };});
+    on("[data-edit]",function(b){b.onclick=function(){S.edit=b.dataset.edit;S.sure=null;render();};});
+    var cx=document.getElementById("close"); if(cx) cx.onclick=function(){S.edit=null;render();};
+    var rn=document.getElementById("rn"); if(rn) rn.onsubmit=function(e){e.preventDefault();act("updatePerson",{personId:S.edit,name:rn.name.value},"Name gespeichert.");};
+    on("[data-card]",function(b){b.onclick=function(){var f=+b.dataset.card; b.disabled=true; act("addCard",{personId:S.edit,felder:f},f===10?"10er-Karte gutgeschrieben.":(f>0?"1 Feld hinzugefügt.":"1 Feld abgezogen."));};});
+    on("[data-undop]",function(b){b.onclick=function(){act("undoCheckin",{personId:S.edit,datum:b.dataset.undop},"Stempel entfernt.");};});
+    var mg=document.getElementById("merge"); if(mg) mg.onclick=function(){var f=document.getElementById("mergeFrom").value; if(!f) return; act("mergePerson",{fromId:f,toId:S.edit},"Einträge zusammengeführt.");};
+    var dl=document.getElementById("del"); if(dl) dl.onclick=async function(){ if(S.sure!=="del"){S.sure="del";render();return;} S.sure=null; var id=S.edit; S.edit=null; await act("deletePerson",{personId:id},"Person gelöscht."); };
+    var np=document.getElementById("np"); if(np) np.onsubmit=async function(e){e.preventDefault(); var r=await act("addPerson",{name:np.name.value},"Person angelegt."); if(r&&r.id){S.edit=r.id;render();}};
+    var cd=document.getElementById("cd"); if(cd) cd.onsubmit=function(e){e.preventDefault();act("addCourseDate",{datum:cd.datum.value,plaetze:cd.plaetze.value},"Termin gespeichert.");};
+    on("[data-delcourse]",function(b){b.onclick=function(){act("deleteCourseDate",{datum:b.dataset.delcourse},"Termin entfernt.");};});
+    var nt=document.getElementById("nt"); if(nt) nt.onsubmit=function(e){e.preventDefault();act("addNotice",{art:nt.art.value,titel:nt.titel.value,text:nt.text.value},"Hinweis veröffentlicht.");};
+    on("[data-delnote]",function(b){b.onclick=function(){act("deleteNotice",{datum:b.dataset.delnote},"Hinweis gelöscht.");};});
+    var lk=document.getElementById("lock"); if(lk) lk.onclick=function(){sessionStorage.removeItem("acro-pin");S.pin="";S.data=null;pinView();};
+  }
+  if(S.pin) load(); else pinView();
+})();
+</script>
+</body>
+</html>
