@@ -2,7 +2,7 @@
 
 Webseite, Web-App und Trainer-Bereich für Partnerakrobatik (Acroyoga) in Sonthofen und Blaichach.
 
-**Live:** https://acrosoho.github.io/
+**Live:** https://acrosoho.github.io/acro/
 
 | Seite | Datei | Für wen |
 |---|---|---|
