@@ -31,7 +31,8 @@ Texte der Webseite stehen direkt in `index.html`. Platzhalter sind in `[ECKIGEN 
   - *Abstempeln:* Training wählen → alle Personen werden angezeigt (Angemeldete oben, schon angehakt) → anhaken, wer da ist → „X abstempeln“. Neue Personen direkt dort anlegen.
   - *Anmeldungen:* wer sich zu welchem Training / Kurs angemeldet hat; Personen ein- und austragen.
   - *Personen:* Name ändern, 10er-Karte gutschreiben, Felder korrigieren (+1/−1), Stempel entfernen, doppelte Einträge zusammenführen (z. B. neues Handy), Person löschen.
-  - *Kurstermine* und *Hinweise* pflegen.
+  - *Kurse:* beliebig viele Kurse anlegen – mit Leitung (z. B. Sophie, Ben, Gast-Trainer:innen), Beschreibung, Level, Uhrzeit, Ort, Preis, Plätzen und eigenen Terminen. Kurse lassen sich ausblenden oder löschen.
+  - *Hinweise* pflegen.
 - Alle Daten liegen in einem **Google Sheet**. Die Trainer:innen können dort auch direkt Zeilen ändern oder löschen.
 
 ## Demo-Modus
@@ -42,7 +43,7 @@ Solange in `config.js` keine `scriptUrl` steht, läuft alles im Demo-Modus: glei
 
 1. Neues Google Sheet anlegen (z. B. „Partnerakrobatik Sonthofen – Daten“).
 2. **Erweiterungen → Apps Script** öffnen, den Inhalt von `google-apps-script.js` komplett einfügen, speichern.
-3. Oben die Funktion **`setup`** auswählen → **Ausführen** → Zugriff erlauben. Danach gibt es die Blätter Personen, Anmeldungen, Karten, Checkins, Hinweise, Kurstermine und Einstellungen.
+3. Oben die Funktion **`setup`** auswählen → **Ausführen** → Zugriff erlauben. Danach gibt es die Blätter Personen, Anmeldungen, Karten, Checkins, Hinweise, Kurse, Kurstermine und Einstellungen.
 4. Im Blatt **Einstellungen** bei `trainerPin` eine eigene PIN eintragen (statt `BITTE-AENDERN`).
 5. In Apps Script: **Bereitstellen → Neue Bereitstellung → Web-App**, „Ausführen als: Ich“, „Zugriff: Jeder“ → Bereitstellen. Die angezeigte **Web-App-URL** kopieren.
 6. In `config.js` bei `scriptUrl` die Web-App-URL und bei `sheetUrl` den Link zur Tabelle eintragen → Commit.

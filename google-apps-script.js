@@ -15,7 +15,8 @@ var ACRO_TABLES = {
   Karten: ["personId", "name", "felder", "erstellt"],
   Checkins: ["personId", "name", "datum", "termin"],
   Hinweise: ["datum", "titel", "text", "art"],
-  Kurstermine: ["datum", "plaetze"],
+  Kurse: ["id", "titel", "leitung", "beschreibung", "level", "uhrzeit", "ort", "preis", "plaetze", "aktiv"],
+  Kurstermine: ["kursId", "datum", "plaetze"],
   Einstellungen: ["schluessel", "wert"]
 };
 
@@ -41,18 +42,32 @@ function acroHandle(req, store, nowIso, newId) {
     var ch = store.rows("Checkins").filter(function (c) { return c.personId === pid; });
     return { left: Math.max(0, total - ch.length), total: total, history: ch.map(function (c) { return c.datum; }).sort().reverse() };
   }
-  function courseDates() {
-    return store.rows("Kurstermine").filter(function (k) { return k.datum >= today; })
-      .sort(function (a, b) { return a.datum < b.datum ? -1 : 1; })
-      .map(function (k) { return { datum: k.datum, plaetze: parseInt(k.plaetze, 10) || 12 }; });
+  function courseKey(kursId, datum) { return datum + "|kurs-" + kursId; }
+  // Alle aktiven Kurse mit kommenden Terminen (meId optional: eigene Anmeldung markieren)
+  function coursesList(meId, all) {
+    var dates = store.rows("Kurstermine");
+    return store.rows("Kurse").filter(function (k) { return all || k.aktiv !== "nein"; }).map(function (k) {
+      var cap = parseInt(k.plaetze, 10) || 12;
+      return { id: k.id, titel: k.titel, leitung: k.leitung, beschreibung: k.beschreibung, level: k.level, uhrzeit: k.uhrzeit,
+        ort: k.ort, preis: k.preis, plaetze: cap, aktiv: k.aktiv !== "nein",
+        termine: dates.filter(function (d) { return d.kursId === k.id && d.datum >= today; })
+          .sort(function (x, y) { return x.datum < y.datum ? -1 : 1; })
+          .map(function (d) {
+            var list = attendees(courseKey(k.id, d.datum)), p = parseInt(d.plaetze, 10) || cap;
+            return { datum: d.datum, key: courseKey(k.id, d.datum), plaetze: p, count: list.length,
+              mine: meId ? list.some(function (a) { return a.personId === meId; }) : false };
+          }) };
+    }).sort(function (x, y) { var a = x.termine[0] ? x.termine[0].datum : "9", b = y.termine[0] ? y.termine[0].datum : "9"; return a < b ? -1 : a > b ? 1 : 0; });
   }
   function capacityFor(key) {
-    var parts = key.split("|");
-    if (parts[1] !== "sophie") return 0;
-    var k = store.rows("Kurstermine").filter(function (r) { return r.datum === parts[0]; })[0];
-    if (!k) throw new Error("Diesen Kurstermin gibt es nicht.");
-    return parseInt(k.plaetze, 10) || 12;
+    var m = /^(\d{4}-\d{2}-\d{2})\|kurs-(.+)$/.exec(key);
+    if (!m) return 0;
+    var d = store.rows("Kurstermine").filter(function (r) { return r.kursId === m[2] && r.datum === m[1]; })[0];
+    if (!d) throw new Error("Diesen Kurstermin gibt es nicht.");
+    var k = store.rows("Kurse").filter(function (r) { return r.id === m[2]; })[0];
+    return parseInt(d.plaetze, 10) || (k && parseInt(k.plaetze, 10)) || 12;
   }
+  var KEY_RE = /^\d{4}-\d{2}-\d{2}\|(training|kurs-[A-Za-z0-9]+)$/;
   function attendees(key) { return store.rows("Anmeldungen").filter(function (a) { return a.termin === key; }); }
   function notices() {
     return store.rows("Hinweise").slice().sort(function (a, b) { return a.datum < b.datum ? 1 : -1; }).slice(0, 15);
@@ -83,15 +98,11 @@ function acroHandle(req, store, nowIso, newId) {
         sessions[key] = { count: list.length, names: list.map(function (a) { return short(a.name); }),
           mine: list.some(function (a) { return a.personId === me.id; }) };
       });
-      var course = courseDates().map(function (k) {
-        var list = attendees(k.datum + "|sophie");
-        return { datum: k.datum, plaetze: k.plaetze, count: list.length, mine: list.some(function (a) { return a.personId === me.id; }) };
-      });
-      return { me: { id: me.id, name: me.name }, card: cardOf(me.id), sessions: sessions, course: course, notices: notices() };
+      return { me: { id: me.id, name: me.name }, card: cardOf(me.id), sessions: sessions, courses: coursesList(me.id), notices: notices() };
     }
     case "toggle": {
       var me2 = person(req.token), key = String(req.key || "");
-      if (!/^\d{4}-\d{2}-\d{2}\|(training|sophie)$/.test(key)) throw new Error("Ungültiger Termin.");
+      if (!KEY_RE.test(key)) throw new Error("Ungültiger Termin.");
       if (key.slice(0, 10) < today) throw new Error("Dieser Termin ist vorbei.");
       var mine = attendees(key).some(function (a) { return a.personId === me2.id; });
       if (mine) { store.remove("Anmeldungen", function (a) { return a.termin === key && a.personId === me2.id; }); return { joined: false }; }
@@ -125,7 +136,7 @@ function acroHandle(req, store, nowIso, newId) {
       var stamped = {};
       allCh.forEach(function (c) { (stamped[c.termin] = stamped[c.termin] || []).push(c.personId); });
       return { persons: persons, bookings: bookings, stamped: stamped,
-        course: courseDates().map(function (k) { return { datum: k.datum, plaetze: k.plaetze, count: attendees(k.datum + "|sophie").length }; }),
+        courses: coursesList(null, true),
         notices: notices() };
     }
     case "addPerson": {
@@ -193,7 +204,7 @@ function acroHandle(req, store, nowIso, newId) {
     case "adminBook": {
       checkPin(req.pin);
       var pb = findPerson(req.personId), kb = String(req.key || "");
-      if (!/^\d{4}-\d{2}-\d{2}\|(training|sophie)$/.test(kb)) throw new Error("Ungültiger Termin.");
+      if (!KEY_RE.test(kb)) throw new Error("Ungültiger Termin.");
       if (attendees(kb).some(function (x) { return x.personId === pb.id; })) return true;
       store.append("Anmeldungen", { termin: kb, personId: pb.id, name: pb.name, erstellt: nowIso });
       return true;
@@ -214,16 +225,44 @@ function acroHandle(req, store, nowIso, newId) {
       store.remove("Hinweise", function (h) { return h.datum === req.datum; });
       return true;
     }
+    case "courses": {
+      // öffentlich (Webseite): Kurse ohne Namen der Teilnehmenden
+      return coursesList(null);
+    }
+    case "saveCourse": {
+      checkPin(req.pin);
+      var c = req.kurs || {}, titel = String(c.titel || "").trim();
+      if (titel.length < 2) throw new Error("Bitte einen Kurstitel eingeben.");
+      var rec = { titel: titel.slice(0, 80), leitung: String(c.leitung || "").slice(0, 60), beschreibung: String(c.beschreibung || "").slice(0, 600),
+        level: String(c.level || "").slice(0, 40), uhrzeit: String(c.uhrzeit || "").slice(0, 20), ort: String(c.ort || "").slice(0, 80),
+        preis: String(c.preis || "").slice(0, 40), plaetze: String(parseInt(c.plaetze, 10) || 12), aktiv: c.aktiv === false || c.aktiv === "nein" ? "nein" : "ja" };
+      if (c.id && store.rows("Kurse").some(function (k) { return k.id === c.id; })) {
+        store.update("Kurse", function (k) { return k.id === c.id; }, rec);
+        return { id: c.id };
+      }
+      rec.id = newId().slice(0, 6);
+      store.append("Kurse", rec);
+      return { id: rec.id };
+    }
+    case "deleteCourse": {
+      checkPin(req.pin);
+      store.remove("Anmeldungen", function (a) { return a.termin.indexOf("|kurs-" + req.id) > 0 && a.termin.slice(11) === "kurs-" + req.id; });
+      store.remove("Kurstermine", function (d) { return d.kursId === req.id; });
+      store.remove("Kurse", function (k) { return k.id === req.id; });
+      return true;
+    }
     case "addCourseDate": {
       checkPin(req.pin);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(req.datum)) throw new Error("Datum fehlt.");
-      store.remove("Kurstermine", function (k) { return k.datum === req.datum; });
-      store.append("Kurstermine", { datum: req.datum, plaetze: parseInt(req.plaetze, 10) || 12 });
+      if (!store.rows("Kurse").some(function (k) { return k.id === req.kursId; })) throw new Error("Kurs nicht gefunden.");
+      store.remove("Kurstermine", function (d) { return d.kursId === req.kursId && d.datum === req.datum; });
+      store.append("Kurstermine", { kursId: req.kursId, datum: req.datum, plaetze: req.plaetze ? String(parseInt(req.plaetze, 10)) : "" });
       return true;
     }
     case "deleteCourseDate": {
       checkPin(req.pin);
-      store.remove("Kurstermine", function (k) { return k.datum === req.datum; });
+      store.remove("Anmeldungen", function (a) { return a.termin === req.datum + "|kurs-" + req.kursId; });
+      store.remove("Kurstermine", function (d) { return d.kursId === req.kursId && d.datum === req.datum; });
       return true;
     }
   }
@@ -244,8 +283,8 @@ function setup() {
   ss.getSheets().forEach(function (s) { if (!ACRO_TABLES[s.getName()] && s.getLastRow() === 0) ss.deleteSheet(s); });
   var st = ss.getSheetByName("Einstellungen");
   if (st.getLastRow() < 2) st.appendRow(["trainerPin", "BITTE-AENDERN"]);
-  var k = ss.getSheetByName("Kurstermine");
-  if (k.getLastRow() < 2) { k.appendRow(["2026-12-08", "12"]); k.appendRow(["2026-12-22", "12"]); k.appendRow(["2027-01-05", "12"]); }
+  var ku = ss.getSheetByName("Kurse");
+  if (ku.getLastRow() < 2) ku.appendRow(["sophie", "Kurs mit Sophie", "Sophie", "Partnerakrobatik für alle Level – vom ersten Flug bis zu fortgeschrittenen Flows.", "Alle Level", "20:15", "Alte Turnhalle Sonthofen", "Preis folgt", "12", "ja"]);
 }
 
 function sheetStore_() {

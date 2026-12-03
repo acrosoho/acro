@@ -4,7 +4,7 @@
 (function () {
   var C = window.ACRO || {};
   var DEMO = !C.scriptUrl;
-  var KEY = "acro-demo-v3";
+  var KEY = "acro-demo-v4";
 
   function localIso() {
     var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -27,8 +27,10 @@
     for (var i = 0; i < 9; i++) db.Checkins.push({ personId: "p2", name: "Max Huber", datum: "2026-11-01", termin: "2026-11-0" + (i + 1) });
     db.Checkins.push({ personId: "p1", name: "Lena Berger", datum: "2026-11-30", termin: "2026-11-30" });
     db.Anmeldungen.push({ termin: mo + "|training", personId: "p1", name: "Lena Berger", erstellt: "" }, { termin: mo + "|training", personId: "p2", name: "Max Huber", erstellt: "" }, { termin: di + "|training", personId: "p3", name: "Anna Schmid", erstellt: "" });
-    ((C.sophie && C.sophie.dates) || []).forEach(function (d) { db.Kurstermine.push({ datum: d, plaetze: String((C.sophie && C.sophie.capacity) || 12) }); });
-    if (db.Kurstermine[0]) db.Anmeldungen.push({ termin: db.Kurstermine[0].datum + "|sophie", personId: "p1", name: "Lena Berger", erstellt: "" });
+    db.Kurse.push({ id: "sophie", titel: "Kurs mit Sophie", leitung: "Sophie", beschreibung: "Partnerakrobatik für alle Level – vom ersten Flug bis zu fortgeschrittenen Flows.", level: "Alle Level", uhrzeit: "20:15", ort: "Alte Turnhalle Sonthofen", preis: "Preis folgt", plaetze: "12", aktiv: "ja" });
+    var t = new Date(di + "T12:00:00");
+    for (var w = 0; w < 3; w++) { var x = new Date(t.getTime() + w * 14 * 864e5); db.Kurstermine.push({ kursId: "sophie", datum: x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2), plaetze: "" }); }
+    db.Anmeldungen.push({ termin: db.Kurstermine[0].datum + "|kurs-sophie", personId: "p1", name: "Lena Berger", erstellt: "" });
     if (C.notice) db.Hinweise.push({ datum: localIso(), titel: "Hinweis", text: C.notice, art: "ferien" });
     db.Einstellungen.push({ schluessel: "trainerPin", wert: "2222" });
     return db;

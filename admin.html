@@ -80,7 +80,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
     var list=trainings();
     if(!S.sel || !list.some(function(x){return x.key===S.sel;})) { S.sel=(list.filter(function(x){return x.day>=today();})[0]||list[0]).key; S.pick=null; }
     var cur=list.filter(function(x){return x.key===S.sel;})[0], day=cur.day;
-    var booked=(S.data.bookings[S.sel]||[]).concat(S.data.bookings[day+"|sophie"]||[]);
+    var booked=[]; Object.keys(S.data.bookings).forEach(function(k){ if(k===S.sel || k.indexOf(day+"|kurs-")===0) booked=booked.concat(S.data.bookings[k]); });
     var bookedIds={}; booked.forEach(function(b){bookedIds[b.personId]=1;});
     var stamped=S.data.stamped[day]||[];
     if(!S.pick){ S.pick={}; Object.keys(bookedIds).forEach(function(id){ if(stamped.indexOf(id)<0) S.pick[id]=1; }); }
@@ -105,7 +105,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
   // ---------- Anmeldungen ----------
   function anmeldungen(){
     var items=trainings().filter(function(x){return x.day>=today();}).map(function(x){return {key:x.key, day:x.day, label:esc(x.s.dayName)+' '+esc(x.s.time)+' · '+esc(x.s.place)};});
-    S.data.course.forEach(function(k){ items.push({key:k.datum+"|sophie", day:k.datum, label:'Kurs mit Sophie · '+k.count+' / '+k.plaetze+' Plätze'}); });
+    S.data.courses.forEach(function(k){ k.termine.forEach(function(t){ items.push({key:t.key, day:t.datum, label:esc(k.titel)+(k.leitung?' ('+esc(k.leitung)+')':'')+' · '+t.count+' / '+t.plaetze+' Plätze'}); }); });
     items.sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:(a.key<b.key?1:-1);});
     var opts='<option value="">Person hinzufügen …</option>'+S.data.persons.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join("");
     return items.map(function(it){
@@ -135,7 +135,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-card="10">+ 10er-Karte</button><button class="btn btn-outline btn-sm" data-card="1">+1 Feld</button><button class="btn btn-outline btn-sm" data-card="-1">−1 Feld</button></div>'+
         '<p class="small">Korrekturen erscheinen im Sheet im Blatt „Karten“ als eigene Zeile.</p></div>'+
         '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Abgestempelte Trainings ('+p.checkins.length+')</p>'+(p.checkins.length?p.checkins.slice(0,12).map(function(d){return '<div class="rowi" style="padding:8px 0"><span>'+fmt(d,{weekday:"short",day:"numeric",month:"long",year:"numeric"})+'</span><button class="btn btn-sm" data-undop="'+d+'" style="color:var(--muted)">entfernen</button></div>';}).join(""):'<p class="small">Noch keine.</p>')+'</div>'+
-        '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Kommende Anmeldungen</p>'+(p.bookings.length?p.bookings.map(function(k){return '<p>'+fmt(k)+' · '+(k.indexOf("sophie")>0?'Kurs mit Sophie':'Training')+'</p>';}).join(""):'<p class="small">Keine.</p>')+'</div>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Kommende Anmeldungen</p>'+(p.bookings.length?p.bookings.map(function(k){return '<p>'+fmt(k)+' · '+(function(){var m=k.split("|kurs-")[1]; if(!m) return 'Training'; var c=S.data.courses.filter(function(x){return x.id===m;})[0]; return c?esc(c.titel):'Kurs';})()+'</p>';}).join(""):'<p class="small">Keine.</p>')+'</div>'+
         '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:8px"><p style="font-weight:600">Doppelten Eintrag zusammenführen</p><p class="small">Hat sich die Person z. B. mit neuem Handy neu eingetragen? Wähle den anderen Eintrag – seine Karte, Stempel und Anmeldungen wandern zu '+esc(p.name)+', der andere Eintrag wird gelöscht.</p>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="mergeFrom" style="flex:1 1 200px"><option value="">Anderen Eintrag wählen …</option>'+others.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+' ('+cardTxt(x)+')</option>';}).join("")+'</select><button class="btn btn-outline btn-sm" id="merge">Zusammenführen</button></div></div>'+
         '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><button class="btn btn-sm" id="del" style="color:var(--bad);border-color:var(--bad)">'+(S.sure==="del"?'Wirklich löschen? Nochmal klicken':'Person löschen')+'</button><p class="small" style="margin-top:6px">Löscht auch Karte, Stempel und Anmeldungen dieser Person.</p></div></section>';
@@ -144,15 +144,29 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
   }
 
   function kurse(){
-    return '<section class="panel"><h2 style="font-size:20px;font-weight:600">Kurs mit Sophie – Termine</h2><form id="cd" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end"><label>Datum<br><input type="date" name="datum" required></label><label>Plätze<br><input type="number" name="plaetze" value="'+(C.sophie.capacity||12)+'" min="1" style="width:100px"></label><button class="btn btn-primary btn-sm">Hinzufügen</button></form><div>'+
-      (S.data.course.length?S.data.course.map(function(k){return '<div class="rowi"><span><b>'+fmt(k.datum,{weekday:"short",day:"numeric",month:"long"})+'</b> · '+k.count+' / '+k.plaetze+' angemeldet</span><button class="btn btn-sm" data-delcourse="'+k.datum+'" style="color:var(--bad)">Entfernen</button></div>';}).join(""):'<p class="small">Keine kommenden Termine.</p>')+'</div></section>';
+    var editing=S.course; // null | "neu" | kursId
+    var k=editing&&editing!=="neu"?S.data.courses.filter(function(x){return x.id===editing;})[0]:null;
+    function field(name,label,val,ph,type){return '<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;flex:1 1 200px">'+label+'<input name="'+name+'" type="'+(type||"text")+'" value="'+esc(val||"")+'" placeholder="'+esc(ph||"")+'"></label>';}
+    var form=editing?'<section class="panel"><h2 style="font-size:20px;font-weight:600">'+(k?'Kurs bearbeiten':'Neuen Kurs anlegen')+'</h2><form id="kf" style="display:flex;flex-direction:column;gap:12px">'+
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">'+field("titel","Titel *",k&&k.titel,"z. B. Hand-to-Hand Basics")+field("leitung","Leitung",k&&k.leitung,"z. B. Sophie")+'</div>'+
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500">Beschreibung<textarea name="beschreibung" rows="3" placeholder="Worum geht es, für wen ist der Kurs?">'+esc(k&&k.beschreibung||"")+'</textarea></label>'+
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">'+field("level","Level",k&&k.level,"z. B. Alle Level / Fortgeschritten")+field("uhrzeit","Uhrzeit",k&&k.uhrzeit,"z. B. 20:15")+'</div>'+
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">'+field("ort","Ort",k&&k.ort,"z. B. Alte Turnhalle Sonthofen")+field("preis","Preis",k&&k.preis,"z. B. 15 € oder Preis folgt")+field("plaetze","Plätze",k?k.plaetze:12,"12","number")+'</div>'+
+      '<label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" name="aktiv"'+(!k||k.aktiv?' checked':'')+' style="width:20px;height:20px"> In App und auf der Webseite anzeigen</label>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary btn-sm">Speichern</button><button type="button" class="btn btn-sm" id="kcancel" style="color:var(--muted)">Abbrechen</button>'+(k?'<button type="button" class="btn btn-sm" id="kdel" style="color:var(--bad);border-color:var(--bad);margin-left:auto">'+(S.sure==="kdel"?'Wirklich löschen? Nochmal klicken':'Kurs löschen')+'</button>':'')+'</div></form></section>':'';
+    var list=S.data.courses.map(function(c){
+      return '<section class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h2 style="font-size:20px;font-weight:600">'+esc(c.titel)+(c.aktiv?'':' <span class="tag t-gray">ausgeblendet</span>')+'</h2><p class="small">'+[c.leitung?'mit '+c.leitung:'',c.level,c.uhrzeit?c.uhrzeit+' Uhr':'',c.ort,c.preis,c.plaetze+' Plätze'].filter(Boolean).map(esc).join(' · ')+'</p></div><button class="btn btn-outline btn-sm" data-kedit="'+esc(c.id)+'">Bearbeiten</button></div>'+
+        '<div>'+(c.termine.length?c.termine.map(function(t){return '<div class="rowi"><span><b>'+fmt(t.datum,{weekday:"short",day:"numeric",month:"long"})+'</b> · '+t.count+' / '+t.plaetze+' angemeldet</span><button class="btn btn-sm" data-delcourse="'+t.datum+'" data-kurs="'+esc(c.id)+'" style="color:var(--bad)">Entfernen</button></div>';}).join(""):'<p class="small">Noch keine kommenden Termine.</p>')+'</div>'+
+        '<form class="cd" data-kurs="'+esc(c.id)+'" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;border-top:1px solid #EFEAE0;padding-top:12px"><label class="small">Neuer Termin<br><input type="date" name="datum" required></label><label class="small">Plätze (optional)<br><input type="number" name="plaetze" min="1" placeholder="'+c.plaetze+'" style="width:110px"></label><button class="btn btn-primary btn-sm">Termin hinzufügen</button></form></section>';
+    }).join("");
+    return (editing?'':'<div><button class="btn btn-primary" id="knew">+ Neuen Kurs anlegen</button></div>')+form+(list||'<p class="small">Noch keine Kurse.</p>');
   }
   function hinweise(){
     return '<section class="panel" style="max-width:680px"><h2 style="font-size:20px;font-weight:600">Hinweis veröffentlichen</h2><form id="nt" style="display:flex;flex-direction:column;gap:10px"><select name="art"><option value="ausfall">Training fällt aus</option><option value="ferien">Ferien &amp; Feiertage</option><option value="info">Allgemeine Info</option><option value="kurs">Neuer Kurs / Workshop</option></select><input name="titel" required maxlength="80" placeholder="Titel, z. B. Training fällt aus"><textarea name="text" required rows="3" maxlength="600" placeholder="z. B. Am Dienstag ist die Halle geschlossen."></textarea><button class="btn btn-primary" style="align-self:flex-start">Veröffentlichen</button></form></section>'+
       '<section class="panel" style="max-width:680px"><h2 style="font-size:18px;font-weight:600">Aktuelle Hinweise</h2><div>'+(S.data.notices.length?S.data.notices.map(function(n){return '<div class="rowi"><span><b>'+esc(n.titel)+'</b><br><span class="small">'+esc(n.text)+'</span></span><button class="btn btn-sm" data-delnote="'+esc(n.datum)+'" style="color:var(--bad)">Löschen</button></div>';}).join(""):'<p class="small">Keine.</p>')+'</div></section>';
   }
 
-  var V={abstempeln:["Abstempeln",abstempeln],anmeldungen:["Anmeldungen",anmeldungen],personen:["Personen",personen],kurse:["Kurstermine",kurse],hinweise:["Hinweise",hinweise]};
+  var V={abstempeln:["Abstempeln",abstempeln],anmeldungen:["Anmeldungen",anmeldungen],personen:["Personen",personen],kurse:["Kurse",kurse],hinweise:["Hinweise",hinweise]};
   function render(){
     root.innerHTML='<div class="layout"><aside class="side"><div style="display:flex;gap:10px;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;flex:none"><img src="logo.png" alt="" width="40" style="height:auto"></span><div><b>Partnerakrobatik</b><br><span style="font-size:13px;color:#B9D3DB">Trainer-Bereich</span></div></div>'+
       '<nav aria-label="Verwaltung">'+Object.keys(V).map(function(k){return '<button data-tab="'+k+'"'+(S.tab===k?' aria-current="page"':'')+'>'+V[k][0]+'</button>';}).join("")+'</nav>'+
@@ -164,7 +178,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
   function keepFocus(){var n=document.getElementById("q"); if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}}
   function bind(){
     function on(sel,fn){root.querySelectorAll(sel).forEach(function(el){fn(el);});}
-    on("[data-tab]",function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.sure=null;S.msg=null;render();};});
+    on("[data-tab]",function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.sure=null;S.msg=null;S.course=null;render();};});
     on("[data-sel]",function(b){b.onclick=function(){S.sel=b.dataset.sel;S.pick=null;render();};});
     var q=document.getElementById("q"); if(q) q.oninput=function(){S.q=q.value;render();keepFocus();};
     on("[data-pick]",function(c){c.onchange=function(){ if(c.checked) S.pick[c.dataset.pick]=1; else delete S.pick[c.dataset.pick]; render(); };});
@@ -186,8 +200,14 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
     var mg=document.getElementById("merge"); if(mg) mg.onclick=function(){var f=document.getElementById("mergeFrom").value; if(!f) return; act("mergePerson",{fromId:f,toId:S.edit},"Einträge zusammengeführt.");};
     var dl=document.getElementById("del"); if(dl) dl.onclick=async function(){ if(S.sure!=="del"){S.sure="del";render();return;} S.sure=null; var id=S.edit; S.edit=null; await act("deletePerson",{personId:id},"Person gelöscht."); };
     var np=document.getElementById("np"); if(np) np.onsubmit=async function(e){e.preventDefault(); var r=await act("addPerson",{name:np.name.value},"Person angelegt."); if(r&&r.id){S.edit=r.id;render();}};
-    var cd=document.getElementById("cd"); if(cd) cd.onsubmit=function(e){e.preventDefault();act("addCourseDate",{datum:cd.datum.value,plaetze:cd.plaetze.value},"Termin gespeichert.");};
-    on("[data-delcourse]",function(b){b.onclick=function(){act("deleteCourseDate",{datum:b.dataset.delcourse},"Termin entfernt.");};});
+    on("form.cd",function(f){f.onsubmit=function(e){e.preventDefault();act("addCourseDate",{kursId:f.dataset.kurs,datum:f.datum.value,plaetze:f.plaetze.value},"Termin gespeichert.");};});
+    on("[data-delcourse]",function(b){b.onclick=function(){act("deleteCourseDate",{kursId:b.dataset.kurs,datum:b.dataset.delcourse},"Termin entfernt.");};});
+    var kn=document.getElementById("knew"); if(kn) kn.onclick=function(){S.course="neu";S.sure=null;render();};
+    on("[data-kedit]",function(b){b.onclick=function(){S.course=b.dataset.kedit;S.sure=null;render();window.scrollTo(0,0);};});
+    var kc=document.getElementById("kcancel"); if(kc) kc.onclick=function(){S.course=null;render();};
+    var kf=document.getElementById("kf"); if(kf) kf.onsubmit=async function(e){e.preventDefault(); var id=S.course!=="neu"?S.course:null;
+      await act("saveCourse",{kurs:{id:id,titel:kf.titel.value,leitung:kf.leitung.value,beschreibung:kf.beschreibung.value,level:kf.level.value,uhrzeit:kf.uhrzeit.value,ort:kf.ort.value,preis:kf.preis.value,plaetze:kf.plaetze.value,aktiv:kf.aktiv.checked}},"Kurs gespeichert."); S.course=null; render();};
+    var kd=document.getElementById("kdel"); if(kd) kd.onclick=async function(){ if(S.sure!=="kdel"){S.sure="kdel";render();return;} S.sure=null; var id=S.course; S.course=null; await act("deleteCourse",{id:id},"Kurs gelöscht."); };
     var nt=document.getElementById("nt"); if(nt) nt.onsubmit=function(e){e.preventDefault();act("addNotice",{art:nt.art.value,titel:nt.titel.value,text:nt.text.value},"Hinweis veröffentlicht.");};
     on("[data-delnote]",function(b){b.onclick=function(){act("deleteNotice",{datum:b.dataset.delnote},"Hinweis gelöscht.");};});
     var lk=document.getElementById("lock"); if(lk) lk.onclick=function(){sessionStorage.removeItem("acro-pin");S.pin="";S.data=null;pinView();};

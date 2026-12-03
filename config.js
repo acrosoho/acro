@@ -20,7 +20,6 @@ window.ACRO = {
   prices: {
     training: "5 €",        // freies Training
     beginnerCourse: "10 €", // Anfängerkurs montags
-    sophieCourse: "Preis folgt",
     punchCard: "[PREIS]"     // 10er-Karte
   },
 
@@ -36,18 +35,12 @@ window.ACRO = {
       day: 2, dayName: "Dienstag", time: "20:15",
       place: "Alte Turnhalle Sonthofen", address: "[STRASSE, 87527 Sonthofen]",
       maps: "https://www.google.com/maps/search/?api=1&query=Alte+Turnhalle+Sonthofen",
-      items: ["Offenes Training", "Kurs mit Sophie (alle 2 Wochen)"]
+      items: ["Offenes Training", "Wechselnde Kurse"]
     }
   ],
 
-  // --- Kurs mit Sophie ------------------------------------------
-  // Die Termine pflegt ihr im Trainer-Bereich bzw. im Blatt „Kurstermine“.
-  // Die Daten hier gelten nur für den Demo-Modus und die Webseite.
-  sophie: {
-    topic: "Für alle Level – vom ersten Flug bis zu fortgeschrittenen Flows.",
-    capacity: 12,
-    dates: ["2026-12-08", "2026-12-22", "2027-01-05"]
-  },
+  // Kurse (z. B. Kurs mit Sophie) legt ihr im Trainer-Bereich an – mit Leitung,
+  // Beschreibung, Level, Uhrzeit, Ort, Preis, Plätzen und Terminen.
 
   // --- Hinweis für den Demo-Modus (echte Hinweise kommen aus dem Trainer-Bereich)
   notice: "Weihnachtsferien: [Regelung eintragen]"
