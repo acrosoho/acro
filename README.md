@@ -35,10 +35,6 @@ Texte der Webseite stehen direkt in `index.html`. Platzhalter sind in `[ECKIGEN 
   - *Hinweise* pflegen.
 - Alle Daten liegen in einem **Google Sheet**. Die Trainer:innen können dort auch direkt Zeilen ändern oder löschen.
 
-## Demo-Modus
-
-Solange in `config.js` keine `scriptUrl` steht, läuft alles im Demo-Modus: gleiche Logik, aber gespeichert nur im eigenen Browser.
-
 ## Google Sheet einrichten
 
 1. Neues Google Sheet anlegen (z. B. „Partnerakrobatik Sonthofen – Daten“).
@@ -63,8 +59,8 @@ Wenn `google-apps-script.js` geändert wurde: Code in Apps Script ersetzen → *
 index.html          Webseite (SEO: Meta-Tags, strukturierte Daten, sitemap.xml, robots.txt)
 app.html / app.js   Web-App
 admin.html          Trainer-Bereich
-core.js             Logik für Anmeldungen, Karten, Hinweise (Browser + Apps Script)
-db.js               Verbindung zum Google Sheet bzw. Demo-Speicher
+core.js             Logik für Anmeldungen, Karten, Kurse, Hinweise (Kopie des Apps-Script-Codes)
+db.js               Verbindung zum Google Sheet
 google-apps-script.js  Code für das Google Sheet (Apps Script)
 config.js           Alle änderbaren Inhalte
 styles.css          Farben, Schrift, Animationen

@@ -14,7 +14,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <style>
 .nav{position:sticky;top:0;z-index:10;background:rgba(250,248,243,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-top:12px;padding-bottom:12px}
@@ -250,9 +250,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;
 </div>
 </footer>
 
-<script src="config.js?v=3"></script>
-<script src="core.js?v=3"></script>
-<script src="db.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="db.js?v=4"></script>
 <script>
 (function(){
   var C = window.ACRO || {};
@@ -282,7 +281,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;
     var isToday = best.d.toDateString()===now.toDateString();
     document.getElementById("next-training").innerHTML='<strong>Nächstes Training:</strong> '+(isToday?'Heute':esc(best.s.dayName))+', '+esc(best.s.time)+' Uhr · '+esc(best.s.place);
   }
-  // Kurse (aus dem Google Sheet bzw. Demo)
+  // Kurse (aus dem Google Sheet)
   if (window.API) {
     window.API.call("courses", {}).then(function(list){
       var box=document.getElementById("kursliste"); if(!box || !list) return;

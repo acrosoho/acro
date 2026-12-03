@@ -6,7 +6,7 @@
 <title>Trainer-Bereich – Partnerakrobatik Sonthofen</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <style>
 body{background:#F4F1EA}
 .layout{display:flex;flex-wrap:wrap;min-height:100vh}
@@ -36,9 +36,8 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
 </head>
 <body>
 <div id="root"><p style="padding:40px">Lädt …</p></div>
-<script src="config.js?v=3"></script>
-<script src="core.js?v=3"></script>
-<script src="db.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="db.js?v=4"></script>
 <script>
 (function(){
   var API=window.API, C=window.ACRO, root=document.getElementById("root");
@@ -171,7 +170,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
     root.innerHTML='<div class="layout"><aside class="side"><div style="display:flex;gap:10px;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;flex:none"><img src="logo.png" alt="" width="40" style="height:auto"></span><div><b>Partnerakrobatik</b><br><span style="font-size:13px;color:#B9D3DB">Trainer-Bereich</span></div></div>'+
       '<nav aria-label="Verwaltung">'+Object.keys(V).map(function(k){return '<button data-tab="'+k+'"'+(S.tab===k?' aria-current="page"':'')+'>'+V[k][0]+'</button>';}).join("")+'</nav>'+
       (C.sheetUrl?'<a href="'+esc(C.sheetUrl)+'" target="_blank" rel="noopener" style="color:#fff">Google Sheet öffnen ↗</a>':'')+
-      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><a href="app.html" style="color:#D9E8EC">← Zur App</a><button id="lock">Sperren</button>'+(API.demo?'<p style="font-size:12px;color:var(--peach)">Demo-Modus</p>':'')+'</div></aside>'+
+      '<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><a href="app.html" style="color:#D9E8EC">← Zur App</a><button id="lock">Sperren</button>'+'</div></aside>'+
       '<main class="main"><h1 style="font-size:30px;font-weight:600">'+V[S.tab][0]+'</h1>'+(S.msg?'<p class="msg '+S.msg.kind+'" role="status">'+esc(S.msg.text)+'</p>':'')+V[S.tab][1]()+'</main></div>';
     bind();
   }

@@ -282,16 +282,19 @@ function setup() {
   });
   ss.getSheets().forEach(function (s) { if (!ACRO_TABLES[s.getName()] && s.getLastRow() === 0) ss.deleteSheet(s); });
   var st = ss.getSheetByName("Einstellungen");
-  if (st.getLastRow() < 2) st.appendRow(["trainerPin", "BITTE-AENDERN"]);
+  if (st.getLastRow() < 2) st.getRange(2, 1, 1, 2).setNumberFormat("@").setValues([["trainerPin", "BITTE-AENDERN"]]);
   var ku = ss.getSheetByName("Kurse");
-  if (ku.getLastRow() < 2) ku.appendRow(["sophie", "Kurs mit Sophie", "Sophie", "Partnerakrobatik für alle Level – vom ersten Flug bis zu fortgeschrittenen Flows.", "Alle Level", "20:15", "Alte Turnhalle Sonthofen", "Preis folgt", "12", "ja"]);
+  if (ku.getLastRow() < 2) ku.getRange(2, 1, 1, 10).setNumberFormat("@").setValues([["sophie", "Kurs mit Sophie", "Sophie", "Partnerakrobatik für alle Level – vom ersten Flug bis zu fortgeschrittenen Flows.", "Alle Level", "20:15", "Alte Turnhalle Sonthofen", "Preis folgt", "12", "ja"]]);
 }
 
 function sheetStore_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), cache = {};
   function sh(t) { return ss.getSheetByName(t); }
   function norm(v) {
-    if (v instanceof Date) return Utilities.formatDate(v, "Europe/Berlin", "yyyy-MM-dd");
+    if (v instanceof Date) {
+      if (v.getFullYear() < 1901) return Utilities.formatDate(v, ss.getSpreadsheetTimeZone(), "HH:mm");
+      return Utilities.formatDate(v, "Europe/Berlin", "yyyy-MM-dd");
+    }
     return v === null || v === undefined ? "" : String(v);
   }
   function rows(t) {
@@ -304,14 +307,18 @@ function sheetStore_() {
   return {
     rows: rows,
     setting: function (key) { var r = rows("Einstellungen").filter(function (x) { return x.schluessel === key; })[0]; return r ? r.wert : ""; },
-    append: function (t, obj) { sh(t).appendRow(ACRO_TABLES[t].map(function (c) { return obj[c] === undefined ? "" : String(obj[c]); })); delete cache[t]; },
+    append: function (t, obj) {
+      var s = sh(t), cols = ACRO_TABLES[t], row = s.getLastRow() + 1;
+      s.getRange(row, 1, 1, cols.length).setNumberFormat("@").setValues([cols.map(function (c) { return obj[c] === undefined ? "" : String(obj[c]); })]);
+      delete cache[t];
+    },
     remove: function (t, fn) {
       var del = rows(t).filter(fn).map(function (r) { return r._row; }).sort(function (a, b) { return b - a; });
       del.forEach(function (n) { sh(t).deleteRow(n); }); delete cache[t];
     },
     update: function (t, fn, patch) {
       var cols = ACRO_TABLES[t];
-      rows(t).filter(fn).forEach(function (r) { Object.keys(patch).forEach(function (k) { sh(t).getRange(r._row, cols.indexOf(k) + 1).setValue(String(patch[k])); }); });
+      rows(t).filter(fn).forEach(function (r) { Object.keys(patch).forEach(function (k) { sh(t).getRange(r._row, cols.indexOf(k) + 1).setNumberFormat("@").setValue(String(patch[k])); }); });
       delete cache[t];
     }
   };

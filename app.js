@@ -2,7 +2,6 @@
   var C = window.ACRO, API = window.API, root = document.getElementById("app");
   var ME_KEY = "acro-me";
   var S = { tab: "training", data: null, busy: false, msg: null };
-  if (API.demo) document.getElementById("demo-bar").hidden = false;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function ymd(d) { var z = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
@@ -123,8 +122,7 @@
       '<h2 class="s">Auf diesem Handy</h2><div class="box" style="display:flex;flex-direction:column;gap:12px"><p>Angemeldet als <b>' + esc(D.me.name) + '</b></p>' +
       '<form id="rn" style="display:flex;gap:8px"><label style="flex:1"><span class="sr">Neuer Name</span><input name="name" value="' + esc(D.me.name) + '" style="width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #CFC8BA;border-radius:12px"></label><button class="btn btn-outline btn-sm">Ändern</button></form>' +
       '<button class="btn btn-sm" id="forget" style="color:var(--bad);border-color:var(--bad);align-self:flex-start">Dieses Handy abmelden</button>' +
-      '<p style="font-size:13px;color:var(--soft)">Achtung: Danach erkennt die App dich nicht mehr. Deine 10er-Karte bleibt erhalten, muss dann aber von den Trainer:innen neu zugeordnet werden.</p></div>' +
-      (API.demo ? '<button class="btn btn-sm" id="reset" style="color:var(--muted)">Demo zurücksetzen</button>' : "");
+      '<p style="font-size:13px;color:var(--soft)">Achtung: Danach erkennt die App dich nicht mehr. Deine 10er-Karte bleibt erhalten, muss dann aber von den Trainer:innen neu zugeordnet werden.</p></div>';
   }
 
   var VIEWS = { training: training, kurse: kurse, karte: karte, hinweise: hinweise };
@@ -149,7 +147,6 @@
     if (rn) rn.onsubmit = async function (e) { e.preventDefault(); try { var r = await API.call("rename", { token: me().token, name: rn.name.value }); var m = me(); m.name = r.name; setMe(m); await refresh(); flash("ok", "Name geändert."); } catch (err) { flash("err", err.message); } };
     var fg = document.getElementById("forget");
     if (fg) fg.onclick = function () { if (fg.dataset.sure) { setMe(null); S.data = null; welcome(); } else { fg.dataset.sure = 1; fg.textContent = "Wirklich abmelden? Nochmal tippen"; } };
-    var rs = document.getElementById("reset"); if (rs) rs.onclick = function () { API.resetDemo(); setMe(null); location.reload(); };
   }
 
   window.addEventListener("hashchange", function () { var t = location.hash.slice(1); if (VIEWS[t]) { S.tab = t; render(); } });

@@ -6,10 +6,10 @@
 
 window.ACRO = {
   // --- Google Sheet (Datenbank) -------------------------------
-  // Web-App-URL des Google Apps Script. Leer = Demo-Modus (nur im eigenen Browser).
-  scriptUrl: "",
+  // Web-App-URL des Google Apps Script (Bereitstellen -> Web-App).
+  scriptUrl: "https://script.google.com/macros/s/AKfycbwPnGkDD0WIVsHLL6dZfkgD6Hu0GcdyUGzYVe52mjXppIFwheEYW8mTxIqBs8Bvyf2cJg/exec",
   // Link zur Tabelle – erscheint im Trainer-Bereich
-  sheetUrl: "",
+  sheetUrl: "https://docs.google.com/spreadsheets/d/1Oef0O4vuYQN4riITfIOiF-dkWmP1WB8De4-PkMCj9O0/edit",
 
   // --- Kontakt -----------------------------------------------
   email: "[EMAIL]",
@@ -42,6 +42,5 @@ window.ACRO = {
   // Kurse (z. B. Kurs mit Sophie) legt ihr im Trainer-Bereich an – mit Leitung,
   // Beschreibung, Level, Uhrzeit, Ort, Preis, Plätzen und Terminen.
 
-  // --- Hinweis für den Demo-Modus (echte Hinweise kommen aus dem Trainer-Bereich)
-  notice: "Weihnachtsferien: [Regelung eintragen]"
+  // Hinweise (Ausfälle, Ferien …) veröffentlicht ihr im Trainer-Bereich.
 };
