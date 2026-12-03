@@ -70,7 +70,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
 
   function pinView(err){
     root.innerHTML='<main style="max-width:420px;margin:0 auto;padding:64px 24px;display:flex;flex-direction:column;gap:18px;text-align:center"><img src="logo.png" alt="" width="120" style="margin:0 auto;height:auto"><h1 style="font-size:28px;font-weight:600">Trainer-Bereich</h1>'+
-      (API.demo?'<p class="msg" style="background:var(--orange-light);color:var(--orange-dark)">Demo-PIN: <b>1234</b></p>':'')+(err?'<p class="msg err">'+esc(err)+'</p>':'')+
+      (err?'<p class="msg err">'+esc(err)+'</p>':'')+
       '<form id="pf" style="display:flex;flex-direction:column;gap:12px"><label style="text-align:left;font-weight:500">PIN<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required style="width:100%;margin-top:6px;font-size:18px"></label><button class="btn btn-primary">Öffnen</button></form><a href="app.html">← Zur App</a></main>';
     var f=document.getElementById("pf"); f.onsubmit=function(e){e.preventDefault(); S.pin=f.pin.value; root.innerHTML='<p style="padding:40px">Prüfe …</p>'; load();};
   }

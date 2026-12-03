@@ -4,7 +4,7 @@
 (function () {
   var C = window.ACRO || {};
   var DEMO = !C.scriptUrl;
-  var KEY = "acro-demo-v2";
+  var KEY = "acro-demo-v3";
 
   function localIso() {
     var d = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -30,7 +30,7 @@
     ((C.sophie && C.sophie.dates) || []).forEach(function (d) { db.Kurstermine.push({ datum: d, plaetze: String((C.sophie && C.sophie.capacity) || 12) }); });
     if (db.Kurstermine[0]) db.Anmeldungen.push({ termin: db.Kurstermine[0].datum + "|sophie", personId: "p1", name: "Lena Berger", erstellt: "" });
     if (C.notice) db.Hinweise.push({ datum: localIso(), titel: "Hinweis", text: C.notice, art: "ferien" });
-    db.Einstellungen.push({ schluessel: "trainerPin", wert: "1234" });
+    db.Einstellungen.push({ schluessel: "trainerPin", wert: "2222" });
     return db;
   }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { return seed(); } }

@@ -36,7 +36,7 @@ Texte der Webseite stehen direkt in `index.html`. Platzhalter sind in `[ECKIGEN 
 
 ## Demo-Modus
 
-Solange in `config.js` keine `scriptUrl` steht, läuft alles im Demo-Modus: gleiche Logik, aber gespeichert nur im eigenen Browser. Demo-PIN für den Trainer-Bereich: `1234`.
+Solange in `config.js` keine `scriptUrl` steht, läuft alles im Demo-Modus: gleiche Logik, aber gespeichert nur im eigenen Browser.
 
 ## Google Sheet einrichten
 
