@@ -35,8 +35,8 @@ window.ACRO = {
     },
     {
       day: 2, dayName: "Dienstag", time: "20:15",
-      place: "Alte Turnhalle Sonthofen", address: "[STRASSE, 87527 Sonthofen]",
-      maps: "https://www.google.com/maps/search/?api=1&query=Alte+Turnhalle+Sonthofen",
+      place: "Alte Turnhalle Sonthofen", address: "Frühlingstraße 4, 87527 Sonthofen",
+      maps: "https://www.google.com/maps/search/?api=1&query=Fr%C3%BChlingstra%C3%9Fe+4,+87527+Sonthofen",
       price: "10 €",
       items: ["Free Flow Jam", "Fortgeschrittene (alle 14 Tage)"]
     }
