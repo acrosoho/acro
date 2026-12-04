@@ -40,7 +40,9 @@ function acroHandle(req, store, nowIso, newId) {
     var total = store.rows("Karten").filter(function (k) { return k.personId === pid; })
       .reduce(function (a, k) { return a + (parseInt(k.felder, 10) || 0); }, 0);
     var ch = store.rows("Checkins").filter(function (c) { return c.personId === pid; });
-    return { left: Math.max(0, total - ch.length), total: total, history: ch.map(function (c) { return c.datum; }).sort().reverse() };
+    var cards = store.rows("Karten").filter(function (k) { return k.personId === pid && (parseInt(k.felder, 10) || 0) >= 5; });
+    var size = cards.length ? parseInt(cards[cards.length - 1].felder, 10) : 10;
+    return { left: Math.max(0, total - ch.length), total: total, size: size, history: ch.map(function (c) { return c.datum; }).sort().reverse() };
   }
   function courseKey(kursId, datum) { return datum + "|kurs-" + kursId; }
   // Alle aktiven Kurse mit kommenden Terminen (meId optional: eigene Anmeldung markieren)

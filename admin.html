@@ -6,7 +6,7 @@
 <title>Trainer-Bereich – Partnerakrobatik Sonthofen</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <style>
 body{background:#F4F1EA}
 .layout{display:flex;flex-wrap:wrap;min-height:100vh}
@@ -36,8 +36,8 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
 </head>
 <body>
 <div id="root"><p style="padding:40px">Lädt …</p></div>
-<script src="config.js?v=4"></script>
-<script src="db.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="db.js?v=5"></script>
 <script>
 (function(){
   var API=window.API, C=window.ACRO, root=document.getElementById("root");
@@ -130,8 +130,8 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
       right='<section class="panel" style="flex:1 1 360px;align-self:flex-start"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2 style="font-size:22px;font-weight:600">'+esc(p.name)+'</h2><button class="linkbtn" id="close">Schließen</button></div>'+
         '<p class="small">'+(p.hasPhone?'Nutzt die App':'Ohne App angelegt')+(p.erstellt?' · seit '+fmt(p.erstellt,{day:"numeric",month:"long",year:"numeric"}):'')+'</p>'+
         '<form id="rn" style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1 1 200px"><span class="sr">Name</span><input name="name" value="'+esc(p.name)+'" required style="width:100%"></label><button class="btn btn-outline btn-sm">Name speichern</button></form>'+
-        '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:10px"><p style="font-weight:600">10er-Karte: '+(p.total?p.left+' von '+p.total+' Feldern frei':'keine Karte')+'</p>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-card="10">+ 10er-Karte</button><button class="btn btn-outline btn-sm" data-card="1">+1 Feld</button><button class="btn btn-outline btn-sm" data-card="-1">−1 Feld</button></div>'+
+        '<div style="border-top:1px solid #EFEAE0;padding-top:14px;display:flex;flex-direction:column;gap:10px"><p style="font-weight:600">Stempelkarte: '+(p.total?p.left+' von '+p.total+' Feldern frei':'keine Karte')+'</p>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-card="5">+ 5er-Karte ('+esc(C.prices.card5)+')</button><button class="btn btn-primary btn-sm" data-card="10">+ 10er-Karte ('+esc(C.prices.card10)+')</button><button class="btn btn-outline btn-sm" data-card="1">+1 Feld</button><button class="btn btn-outline btn-sm" data-card="-1">−1 Feld</button></div>'+
         '<p class="small">Korrekturen erscheinen im Sheet im Blatt „Karten“ als eigene Zeile.</p></div>'+
         '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Abgestempelte Trainings ('+p.checkins.length+')</p>'+(p.checkins.length?p.checkins.slice(0,12).map(function(d){return '<div class="rowi" style="padding:8px 0"><span>'+fmt(d,{weekday:"short",day:"numeric",month:"long",year:"numeric"})+'</span><button class="btn btn-sm" data-undop="'+d+'" style="color:var(--muted)">entfernen</button></div>';}).join(""):'<p class="small">Noch keine.</p>')+'</div>'+
         '<div style="border-top:1px solid #EFEAE0;padding-top:14px"><p style="font-weight:600;margin-bottom:6px">Kommende Anmeldungen</p>'+(p.bookings.length?p.bookings.map(function(k){return '<p>'+fmt(k)+' · '+(function(){var m=k.split("|kurs-")[1]; if(!m) return 'Training'; var c=S.data.courses.filter(function(x){return x.id===m;})[0]; return c?esc(c.titel):'Kurs';})()+'</p>';}).join(""):'<p class="small">Keine.</p>')+'</div>'+
@@ -194,7 +194,7 @@ input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px s
     on("[data-edit]",function(b){b.onclick=function(){S.edit=b.dataset.edit;S.sure=null;render();};});
     var cx=document.getElementById("close"); if(cx) cx.onclick=function(){S.edit=null;render();};
     var rn=document.getElementById("rn"); if(rn) rn.onsubmit=function(e){e.preventDefault();act("updatePerson",{personId:S.edit,name:rn.name.value},"Name gespeichert.");};
-    on("[data-card]",function(b){b.onclick=function(){var f=+b.dataset.card; b.disabled=true; act("addCard",{personId:S.edit,felder:f},f===10?"10er-Karte gutgeschrieben.":(f>0?"1 Feld hinzugefügt.":"1 Feld abgezogen."));};});
+    on("[data-card]",function(b){b.onclick=function(){var f=+b.dataset.card; b.disabled=true; act("addCard",{personId:S.edit,felder:f},f>=5?f+"er-Karte gutgeschrieben.":(f>0?"1 Feld hinzugefügt.":"1 Feld abgezogen."));};});
     on("[data-undop]",function(b){b.onclick=function(){act("undoCheckin",{personId:S.edit,datum:b.dataset.undop},"Stempel entfernt.");};});
     var mg=document.getElementById("merge"); if(mg) mg.onclick=function(){var f=document.getElementById("mergeFrom").value; if(!f) return; act("mergePerson",{fromId:f,toId:S.edit},"Einträge zusammengeführt.");};
     var dl=document.getElementById("del"); if(dl) dl.onclick=async function(){ if(S.sure!=="del"){S.sure="del";render();return;} S.sure=null; var id=S.edit; S.edit=null; await act("deletePerson",{personId:id},"Person gelöscht."); };

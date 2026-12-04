@@ -80,7 +80,7 @@
         var who = info.count ? info.count + (info.count === 1 ? " kommt: " : " kommen: ") + esc(info.names.join(", ")) : "Noch niemand angemeldet – sei die/der Erste!";
         var btn = '<button class="btn btn-sm ' + (info.mine ? "btn-orange" : big ? "" : "btn-primary") + '" data-toggle="' + esc(x.key) + '" style="flex:1;' + (!info.mine && big ? "border-color:#fff;color:#fff;background:transparent" : "") + '">' + (info.mine ? "✓ Ich bin dabei" : "Ich komme") + "</button>";
         var route = '<a class="btn btn-sm ' + (big ? "btn-light" : "btn-outline") + '" style="flex:1" href="' + esc(x.s.maps) + '" target="_blank" rel="noopener">' + svg('<path d="m3 11 18-8-8 18-2-8z"/>', 18) + " Route</a>";
-        if (big) return '<section class="today" aria-label="Nächstes Training"><span class="k" style="color:var(--peach)">' + esc(head) + '</span><p style="font-size:44px;font-weight:600;line-height:1">' + esc(x.s.time) + ' Uhr</p><p style="font-size:17px;color:#E3EEF1"><b style="color:#fff">' + esc(x.s.place) + "</b> · " + esc(x.s.address) + "<br>" + esc(x.s.items.filter(function (it) { return it !== "Wechselnde Kurse"; }).join(" + ")) + "</p>" + (sophie ? "<div>" + sophie + "</div>" : "") + '<p style="font-size:15px;color:#D9E8EC">' + who + '</p><div style="display:flex;gap:10px">' + route + btn + "</div></section>" + '<h2 class="s">Danach</h2>';
+        if (big) return '<section class="today" aria-label="Nächstes Training"><span class="k" style="color:var(--peach)">' + esc(head) + '</span><p style="font-size:44px;font-weight:600;line-height:1">' + esc(x.s.time) + ' Uhr</p><p style="font-size:17px;color:#E3EEF1"><b style="color:#fff">' + esc(x.s.place) + "</b> · " + esc(x.s.address) + "<br>" + esc(x.s.items.join(" · ")) + (x.s.price ? " · " + esc(x.s.price) : "") + "</p>" + (sophie ? "<div>" + sophie + "</div>" : "") + '<p style="font-size:15px;color:#D9E8EC">' + who + '</p><div style="display:flex;gap:10px">' + route + btn + "</div></section>" + '<h2 class="s">Danach</h2>';
         return '<div class="box" style="display:flex;flex-direction:column;gap:10px"><div class="item"><div class="when"><small>' + esc(fmt(ymd(x.d), { weekday: "short", day: "numeric", month: "numeric" })) + "</small><b>" + esc(x.s.time) + '</b></div><div style="flex:1;min-width:0"><p style="font-weight:600">' + esc(x.s.place) + '</p><p style="font-size:14px;color:var(--muted)">' + who + "</p></div></div>" + (sophie ? "<div>" + sophie + "</div>" : "") + '<div style="display:flex;gap:10px">' + route + btn + "</div></div>";
       }).join("");
   }
@@ -100,18 +100,19 @@
           '<p style="font-size:14px"><b>' + [k.ort, k.preis ? "Preis: " + k.preis : ""].filter(Boolean).map(esc).join(" · ") + "</b></p>" +
           (k.termine.length ? k.termine.map(function (t) { return termin(k, t); }).join("") : '<p style="font-size:14px;color:var(--soft);border-top:1px solid #EFEAE0;padding-top:10px">Neue Termine folgen bald.</p>') + "</section>";
       }).join("") : '<p class="box">Gerade sind keine Kurse eingetragen.</p>') +
-      '<div class="box" style="background:var(--teal-light);border:none;color:var(--teal-dark)"><b>Anfängerkurs · montags 18:00</b><br><span style="font-size:14px">Blaichach · ' + esc(C.prices.beginnerCourse) + " · keine Anmeldung nötig.</span></div>";
+      "";
   }
 
   function karte() {
-    var c = S.data.card, shown = Math.min(10, c.left), stamps = "";
-    for (var i = 1; i <= 10; i++) stamps += i <= 10 - shown ? '<span class="stamp on">' + svg('<path d="M20 6 9 17l-5-5"/>', 20, "#1F2A30") + "</span>" : '<span class="stamp off">' + i + "</span>";
-    return '<header><p class="k" style="color:var(--orange-dark)">DEINE KARTE</p><h1 class="t">10er-Karte</h1></header>' +
-      '<section class="today"><div style="display:flex;justify-content:space-between;align-items:center"><div><p style="font-size:14px;color:#D9E8EC">' + esc(S.data.me.name) + '</p><p style="font-size:26px;font-weight:600">' + (c.total ? (c.left ? "Noch " + c.left + (c.left === 1 ? " Training" : " Trainings") : "Karte aufgebraucht") : "Noch keine Karte") + '</p></div><img src="logo.png" alt="" width="64" style="height:auto;flex:none"></div>' + (c.total ? '<div class="stamps">' + stamps + "</div>" : "") + "</section>" +
-      '<p class="box" style="font-size:15px;color:var(--muted)">Die Karte führen unsere Trainer:innen: Beim Training stempeln sie dich ab, hier siehst du deinen Stand. Neue 10er-Karte: <b style="color:var(--ink)">' + esc(C.prices.punchCard) + "</b>, bar beim Training.</p>" +
+    var c = S.data.card, size = c.size || 10, shown = Math.min(size, c.left), stamps = "";
+    for (var i = 1; i <= size; i++) stamps += i <= size - shown ? '<span class="stamp on">' + svg('<path d="M20 6 9 17l-5-5"/>', 20, "#1F2A30") + "</span>" : '<span class="stamp off">' + i + "</span>";
+    var extra = c.left > size ? '<p style="font-size:14px;color:#D9E8EC">+ ' + (c.left - size) + " weitere Felder auf einer neuen Karte</p>" : "";
+    return '<header><p class="k" style="color:var(--orange-dark)">DEINE KARTE</p><h1 class="t">Stempelkarte</h1></header>' +
+      '<section class="today"><div style="display:flex;justify-content:space-between;align-items:center"><div><p style="font-size:14px;color:#D9E8EC">' + esc(S.data.me.name) + (c.total ? " · " + size + "er-Karte" : "") + '</p><p style="font-size:26px;font-weight:600">' + (c.total ? (c.left ? "Noch " + c.left + (c.left === 1 ? " Training" : " Trainings") : "Karte aufgebraucht") : "Noch keine Karte") + '</p></div><img src="logo.png" alt="" width="64" style="height:auto;flex:none"></div>' + (c.total ? '<div class="stamps"' + (size === 5 ? ' style="grid-template-columns:repeat(5,minmax(0,1fr))"' : "") + ">" + stamps + "</div>" + extra : "") + "</section>" +
+      '<div class="box" style="display:flex;flex-direction:column;gap:6px"><p style="font-weight:600">Karten für die Alte Turnhalle (dienstags)</p><p style="font-size:15px;color:var(--muted)">5er-Karte: <b style="color:var(--ink)">' + esc(C.prices.card5) + "</b> · 10er-Karte: <b style=\"color:var(--ink)\">" + esc(C.prices.card10) + '</b><br>Bar beim Training kaufen – die Trainer:innen schalten sie frei und stempeln dich ab.</p></div>' +
       '<h2 class="s">Verlauf</h2><div class="box" style="padding:4px 16px">' +
       (c.history.slice(0, 10).map(function (d, i, a) { return '<div style="display:flex;justify-content:space-between;padding:12px 0;' + (i < a.length - 1 ? "border-bottom:1px solid #EFEAE0" : "") + '"><span>Training</span><span style="color:var(--soft)">' + esc(fmt(d, { weekday: "short", day: "numeric", month: "long" })) + "</span></div>"; }).join("") || '<p style="padding:12px 0;color:var(--muted)">Noch keine Trainings abgestempelt.</p>') + "</div>" +
-      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelnes Training: ' + esc(C.prices.training) + " · Anfängerkurs: " + esc(C.prices.beginnerCourse) + "</p>";
+      '<p style="text-align:center;font-size:13px;color:var(--soft)">Einzelpreis: Montag ' + esc(C.prices.monday) + " · Dienstag " + esc(C.prices.tuesday) + "</p>";
   }
 
   function hinweise() {
@@ -126,7 +127,7 @@
   }
 
   var VIEWS = { training: training, kurse: kurse, karte: karte, hinweise: hinweise };
-  var LABEL = { training: "Training", kurse: "Kurse", karte: "10er-Karte", hinweise: "Hinweise" };
+  var LABEL = { training: "Training", kurse: "Kurse", karte: "Karte", hinweise: "Hinweise" };
 
   function render() {
     if (!S.data) { root.innerHTML = '<main class="screen">' + (msg() || '<p style="text-align:center;color:var(--muted);padding-top:80px">Lädt …</p>') + "</main>"; return; }
