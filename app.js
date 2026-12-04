@@ -40,7 +40,7 @@
       '<h1 class="t">Willkommen!</h1><p style="color:var(--muted)">Sag uns einmal, wie du heißt – dann kannst du dich mit einem Tipp zu Trainings und Kursen anmelden. Kein Passwort, keine E-Mail.</p></div>' + msg() +
       '<form id="f" style="display:flex;flex-direction:column;gap:14px">' +
       '<label class="f">Dein Name<input name="name" autocomplete="name" required minlength="2" maxlength="40" placeholder="z. B. Lena Berger"></label>' +
-      '<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--muted)"><input type="checkbox" name="ok" required style="width:22px;height:22px;flex:none;margin-top:2px">Mein Vorname und der erste Buchstabe meines Nachnamens dürfen in den Teilnehmerlisten für andere sichtbar sein.</label>' +
+      '<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--muted)"><input type="checkbox" name="ok" required style="width:22px;height:22px;flex:none;margin-top:2px">Mein Vorname und der erste Buchstabe meines Nachnamens dürfen in den Teilnehmerlisten für andere sichtbar sein. (<a href="datenschutz.html">Datenschutz</a>)</label>' +
       '<button class="btn btn-primary" type="submit" id="go">Los geht’s</button></form>' +
       '<div class="box" style="background:var(--teal-light);border:none;color:var(--teal-dark);font-size:14px">Tipp: Als App installieren – im Browser auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</div>' +
       '<p style="text-align:center"><a href="index.html">← Zur Webseite</a></p></main>';
